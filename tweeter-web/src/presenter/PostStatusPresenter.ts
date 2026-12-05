@@ -37,7 +37,7 @@ export class PostStatusPresenter extends Presenter<PostStatusView> {
         messageId = this.view.displayInfoMessage("Posting status...");
         await this.service.postStatus(authToken, new Status(text, user, Date.now()));
         this.view.clearStatus();
-        this.view.displaySuccessMessage("Status posted!");
+        this.view.displaySuccessMessage("Successfully Posted!");
       } finally {
         if (messageId) this.view.deleteMessage(messageId);
         this.view.setLoading(false);
