@@ -1,6 +1,7 @@
 import { Status } from "tweeter-shared";
 import type { DaoFactory } from "../dao/DaoFactory";
 import { AuthorizationService } from "./AuthorizationService";
+import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
 
 export class StatusService {
   private readonly authorizationService: AuthorizationService;
@@ -40,21 +41,8 @@ export class StatusService {
 
     const status = new Status(post, user, Number.isFinite(timestamp) ? timestamp : Date.now());
     await this.daoFactory.getStatusDao().postStatus(status);
-
-    const followDao = this.daoFactory.getFollowDao();
-    let lastFollowerAlias: string | null = null;
-    let hasMore = true;
-    while (hasMore) {
-      const [followers, more] = await followDao.getFollowers(authenticatedAlias, 100, lastFollowerAlias);
-      if (followers.length === 0) {
-        if (more) throw new Error("internal-server-error: Follower pagination did not advance");
-        break;
-      }
-      await this.daoFactory.getFeedDao().addToFeeds(followers.map((follower) => follower.alias), status);
-      const nextAlias = followers[followers.length - 1].alias;
-      if (nextAlias === lastFollowerAlias && more) throw new Error("internal-server-error: Follower pagination did not advance");
-      lastFollowerAlias = nextAlias;
-      hasMore = more;
-    }
+    const queueUrl = process.env.FEED_UPDATE_QUEUE_URL;
+    if (!queueUrl) throw new Error("internal-server-error: Feed update queue is not configured");
+    await sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: JSON.stringify({ authorAlias: authenticatedAlias, status: { post: status.post, timestamp: status.timestamp, user: status.user.dto } }) }));
   }
 }
