@@ -3,6 +3,8 @@ import type { DaoFactory } from "../dao/DaoFactory";
 import { AuthorizationService } from "./AuthorizationService";
 import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
 
+const sqs = new SQSClient({});
+
 export class StatusService {
   private readonly authorizationService: AuthorizationService;
 
