@@ -21,6 +21,8 @@ Globals:
         FOLLOWS_TABLE: !Ref FollowsTable
         STORIES_TABLE: !Ref StoriesTable
         FEEDS_TABLE: !Ref FeedsTable
+        FEED_UPDATE_QUEUE_URL: !Ref FeedUpdateQueue
+        FEED_WRITE_QUEUE_URL: !Ref FeedWriteQueue
         PROFILE_IMAGE_BUCKET: !Ref ProfileImagesBucket
         AUTH_TOKEN_TTL_SECONDS: "1800"
 
@@ -549,10 +551,14 @@ Resources:
   # SQS Queues  (This will become relevant in Milestone 4. For M3, leave this section commented out.)
   #
 
-  #   MyQueue:
-  #     Type: AWS::SQS::Queue
-  #     Properties:
-  #       QueueName: MyQueue
+  FeedUpdateQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 180
+  FeedWriteQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 180
 
 
   #
@@ -761,7 +767,16 @@ Resources:
     Properties:
       FunctionName: postStatusFunction
       Handler: lambda/status/PostStatusLambda.handler
-      Policies: *commonPolicies
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UsersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AuthTokensTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref StoriesTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt FeedUpdateQueue.QueueName
       Events:
         PostApi:
           Type: Api
@@ -769,6 +784,42 @@ Resources:
             RestApiId: !Ref tweeterApi
             Path: /status/post
             Method: POST
+
+  feedFanoutFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambda/status/FeedFanoutLambda.handler
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - DynamoDBReadPolicy:
+            TableName: !Ref FollowsTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt FeedWriteQueue.QueueName
+        - SQSPollerPolicy:
+            QueueName: !GetAtt FeedUpdateQueue.QueueName
+      Events:
+        FeedUpdate:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt FeedUpdateQueue.Arn
+            BatchSize: 1
+
+  feedWriteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambda/status/FeedWriteLambda.handler
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FeedsTable
+        - SQSPollerPolicy:
+            QueueName: !GetAtt FeedWriteQueue.QueueName
+      Events:
+        FeedWrite:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt FeedWriteQueue.Arn
+            BatchSize: 10
 
 Outputs:
   ApiUrl:
