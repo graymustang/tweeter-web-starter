@@ -793,6 +793,8 @@ Resources:
         - AWSLambdaBasicExecutionRole
         - DynamoDBReadPolicy:
             TableName: !Ref FollowsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref UsersTable
         - SQSSendMessagePolicy:
             QueueName: !GetAtt FeedWriteQueue.QueueName
         - SQSPollerPolicy:
