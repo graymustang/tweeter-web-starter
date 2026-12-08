@@ -2,7 +2,9 @@
 import { User } from "tweeter-shared";
 import { ServerFacade } from "../../src/network/ServerFacade";
 
-describe("ServerFacade integration", () => {
+// These tests are for the fake users in milestone 3. But milestone 4 uses real users and tokens, so skip
+// these tests.
+describe.skip("ServerFacade integration (obsolete fake-data tests)", () => {
   const serverFacade = new ServerFacade();
 
   it("registers and returns Allen Anderson with an authentication token", async () => {

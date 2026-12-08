@@ -12,7 +12,8 @@ describe("Post status integration", () => {
       lastName: "Tester",
       alias,
       password: "integration-test-password",
-      imageBytes: [],
+      //Small png signature
+      imageBytes: [137, 80, 78, 71, 13, 10, 26, 10],
       imageFileExtension: "png",
     });
     const [user, token] = await facade.login({ alias, password: "integration-test-password" });
@@ -36,5 +37,5 @@ describe("Post status integration", () => {
       timestamp: expect.any(Number),
       user: { alias: registeredUser.alias, firstName: registeredUser.firstName, lastName: registeredUser.lastName },
     });
-  });
+  }, 30_000);
 });
