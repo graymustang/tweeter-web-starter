@@ -65,7 +65,7 @@ describe('PostStatusPresenter', () => {
 
         verify(mockView.deleteMessage('messageId123')).once();
         //preference: error and error occured can be a variable (string literal)
-        verify(mockView.displayErrorMessage('Failed to post the status because of exception: Error: An error occurred',),).once();
+        verify(mockView.displayErrorMessage('We couldn\'t post the status. Please try again.')).once();
         verify(mockView.clearStatus()).never();
         verify(mockView.displaySuccessMessage(anything())).never();
     });

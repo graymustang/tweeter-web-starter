@@ -1,6 +1,6 @@
 import { AuthToken, User } from "tweeter-shared";
 import { FollowService } from "../model.service/FollowService";
-import { MessageView, Presenter } from "./Presenter";
+import { friendlyErrorMessage, MessageView, Presenter } from "./Presenter";
 
 export interface UserInfoView extends MessageView {
   setUserInfo: (isFollower: boolean, followeeCount: number, followerCount: number) => void;
@@ -36,7 +36,7 @@ export class UserInfoPresenter extends Presenter<UserInfoView> {
       }
     }, "load user information", (error) => {
       if (requestId === this.requestId) {
-        this.view.displayErrorMessage(`Failed to load user information because of exception: ${error}`);
+        this.view.displayErrorMessage(friendlyErrorMessage(error, "load user information"));
       }
     });
   }
