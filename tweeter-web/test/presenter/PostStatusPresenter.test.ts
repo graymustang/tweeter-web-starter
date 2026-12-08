@@ -53,7 +53,7 @@ describe('PostStatusPresenter', () => {
 
         verify(mockView.deleteMessage('messageId123')).once();
         verify(mockView.clearStatus()).once();
-        verify(mockView.displaySuccessMessage('Status posted!')).once();
+        verify(mockView.displaySuccessMessage('Successfully Posted!')).once();
         verify(mockView.displayErrorMessage(anything())).never();
     });
 

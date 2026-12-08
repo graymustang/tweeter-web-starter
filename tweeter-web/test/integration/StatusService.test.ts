@@ -2,7 +2,8 @@
 import { AuthToken } from "tweeter-shared";
 import { StatusService } from "../../src/model.service/StatusService";
 
-describe("StatusService integration", () => {
+// This test relies on Milestone 3's hard coded user and authentication token
+describe.skip("StatusService integration (obsolete fake-data test)", () => {
   it("loads a user's story page", async () => {
     const statusService = new StatusService();
     const [statuses, hasMore] = await statusService.loadMoreStoryItems(
