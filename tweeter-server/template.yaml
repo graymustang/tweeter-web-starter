@@ -554,7 +554,7 @@ Resources:
   FeedUpdateQueue:
     Type: AWS::SQS::Queue
     Properties:
-      VisibilityTimeout: 180
+      VisibilityTimeout: 360
   FeedWriteQueue:
     Type: AWS::SQS::Queue
     Properties:
@@ -789,12 +789,12 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: lambda/status/FeedFanoutLambda.handler
+      Timeout: 60
+      MemorySize: 512
       Policies:
         - AWSLambdaBasicExecutionRole
         - DynamoDBReadPolicy:
             TableName: !Ref FollowsTable
-        - DynamoDBReadPolicy:
-            TableName: !Ref UsersTable
         - SQSSendMessagePolicy:
             QueueName: !GetAtt FeedWriteQueue.QueueName
         - SQSPollerPolicy:

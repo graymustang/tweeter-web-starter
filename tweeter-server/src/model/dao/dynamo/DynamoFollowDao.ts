@@ -28,6 +28,21 @@ export class DynamoFollowDao implements FollowDao {
     }, (record) => record.followerAlias, pageSize);
   }
 
+  public async getFollowerAliases(alias: string, pageSize: number, lastAlias: string | null): Promise<[string[], boolean]> {
+    const limit = Number.isFinite(pageSize) ? Math.max(1, Math.min(1000, Math.floor(pageSize))) : 1000;
+    const response = await documentClient.send(new QueryCommand({
+      TableName: tables.follows,
+      IndexName: "followeeAlias-index",
+      KeyConditionExpression: "followeeAlias = :alias",
+      ExpressionAttributeValues: { ":alias": alias },
+      Limit: limit + 1,
+      ScanIndexForward: true,
+      ...(lastAlias ? { ExclusiveStartKey: { followerAlias: lastAlias, followeeAlias: alias } } : {}),
+    }));
+    const records = (response.Items ?? []) as FollowRecord[];
+    return [records.slice(0, limit).map((record) => record.followerAlias), records.length > limit];
+  }
+
   private async loadUsers(
     input: QueryCommandInput,
     getAlias: (record: FollowRecord) => string,

@@ -1,4 +1,4 @@
-import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
+import { SQSClient, SendMessageBatchCommand } from "@aws-sdk/client-sqs";
 import type { UserDto } from "tweeter-shared";
 import { getDaoFactory } from "../../model/dao/DaoFactoryProvider";
 
@@ -13,14 +13,33 @@ export const handler = async (event: { Records: Array<{ body: string }> }): Prom
     const message = JSON.parse(record.body) as FanoutMessage;
     let cursor: string | null = null;
     let more = true;
-    while (more) {
-      const [followers, hasMore] = await factory.getFollowDao().getFollowers(message.authorAlias, 100, cursor);
-      if (followers.length === 0 && hasMore) throw new Error("Follower pagination did not advance");
-      for (let i = 0; i < followers.length; i += 25) {
-        await sqs.send(new SendMessageCommand({ QueueUrl: targetQueue, MessageBody: JSON.stringify({ aliases: followers.slice(i, i + 25).map((f) => f.alias), status: message.status }) }));
+    let batch: Array<{ Id: string; MessageBody: string }> = [];
+    let batchNumber = 0;
+
+    const sendBatch = async (): Promise<void> => {
+      if (batch.length === 0) return;
+      const response = await sqs.send(new SendMessageBatchCommand({ QueueUrl: targetQueue, Entries: batch }));
+      if (response.Failed?.length) {
+        throw new Error(`Failed to enqueue ${response.Failed.length} feed-write messages`);
       }
-      cursor = followers.at(-1)?.alias ?? cursor;
+      batch = [];
+    };
+
+    while (more) {
+      // Table already has the follower aliase. don't load every follower's
+      // profile from the users table just to distribute a feed item
+      const [followerAliases, hasMore] = await factory.getFollowDao().getFollowerAliases(message.authorAlias, 1000, cursor);
+      if (followerAliases.length === 0 && hasMore) throw new Error("Follower pagination did not advance");
+      for (let i = 0; i < followerAliases.length; i += 25) {
+        batch.push({
+          Id: `m${batchNumber++}`,
+          MessageBody: JSON.stringify({ aliases: followerAliases.slice(i, i + 25), status: message.status }),
+        });
+        if (batch.length === 10) await sendBatch();
+      }
+      cursor = followerAliases.at(-1) ?? cursor;
       more = hasMore;
     }
+    await sendBatch();
   }
 };
